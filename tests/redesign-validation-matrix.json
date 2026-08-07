@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "architecture": "West US 2 Windows PremiumV4 P0v4 with protected private storage",
+  "lanes": [
+    {
+      "id": "static",
+      "mutation": "none",
+      "checks": [
+        "Bicep lint and compile",
+        "no stale deployable ARM JSON under infra; any retained template must match current Bicep and contain no Consumption/shared-key/public-storage markers",
+        "P0v4 PremiumV4 Windows plan, one instance, and Always On; no executable B1 or Consumption plan",
+        "system-assigned identity",
+        "identity-based host-storage settings",
+        "no connection strings, keys, SAS, listKeys, content-share settings, or secret outputs",
+        "West US 2 locked names with no East or Canada defaults, resource IDs, or cross-region dependencies",
+        "created target StorageV2 account, file service, and poc-data share with keyless/private/TLS/no-anonymous properties",
+        "exactly 35 nested baseline resources plus one conditional persistent SMB verifier role",
+        "subscription wrapper creates the resource group, applies one CanNotDelete lock, then deploys the nested application graph with no reverse dependency",
+        "safe wrapper parameters contain only location, resourceGroupName, tags, and optional smbVerifierPrincipalId",
+        "VNet integration and separate delegated integration/private-endpoint/verifier subnets",
+        "host Blob/Queue/Table and target File private endpoints and DNS zones",
+        "deterministic role assignments with ServicePrincipal and exact share scope",
+        "runtime, Bicep, and README app-setting agreement",
+        "publish output contains host.json at package root and has a SHA-256"
+      ]
+    },
+    {
+      "id": "configuration-and-credentials",
+      "mutation": "none",
+      "checks": [
+        "accept exactly an absolute HTTPS Azure Files share URI",
+        "reject HTTP, relative, malformed, shareless, multi-segment, query, fragment, userinfo, credential, wrong service, and privatelink URIs",
+        "Azure uses only system-assigned ManagedIdentityCredential",
+        "local development uses only the explicitly approved bounded developer chain",
+        "production cannot fall through to developer, environment, workload, or interactive credentials",
+        "ShareClient uses ShareTokenIntent.Backup"
+      ]
+    },
+    {
+      "id": "http-regression",
+      "mutation": "target share test files",
+      "checks": [
+        "valid UTF-8 returns 201 with exact byteCount and correlationId",
+        "empty content creates a zero-length file",
+        "malformed JSON, missing/non-string fields, rooted/traversal/separator/normalized names return 400 invalid_request",
+        "65,536 UTF-8 bytes succeed and larger content returns 413 content_too_large",
+        "duplicate returns 409 file_exists and preserves original SHA-256",
+        "controlled credential, authorization, DNS, route, timeout, and storage failures return 502 storage_failure",
+        "caller cancellation remains cancellation",
+        "responses and logs contain no token, endpoint, private IP, content, caller filename, or raw exception"
+      ]
+    },
+    {
+      "id": "oauth-file-operations",
+      "mutation": "target share test files and controlled failure injection",
+      "checks": [
+        "create, upload range, metadata, rename, lease acquire/release, properties, and delete use Bearer authorization",
+        "all requests carry backup intent and a supported x-ms-version",
+        "rename publishes without replacement",
+        "known destination conflicts map to 409 and clean owned staging files",
+        "upload/rename failures verify upload-ID metadata under lease before cleanup",
+        "ownership changes and cleanup failures never delete unrelated files",
+        "post-commit rename ambiguity is recorded without a false success claim"
+      ]
+    },
+    {
+      "id": "azure-read-only-and-deployment",
+      "mutation": "none until separately authorized deployment step",
+      "checks": [
+        "subscription, West resource-group P0v4 plan, provider registrations, policy, locks, permissions, names, and CIDR overlap",
+        "PositiveKnown requires strict positive capacity; UnsupportedAdvisory accepts only exact 0/0 or -1/0 plus no-adjustable Microsoft.Web diagnosis, Compute capacity, P0v4 availability, exact target bindings, and fresh canonical 37/0/0 proof",
+        "prior successful West P0v4 create/delete is factual background only and never substitutes for either accepted current tri-state path",
+        "ARM validation and reviewed what-if are technical gates; human authorization and one-attempt/no-retry enforcement remain orchestrator responsibilities",
+        "incomplete gates, Azure CLI failure, unsupported usage payload, missing or duplicate Total Regional VMs, unsupported negative or exhausted quota, failed supporting diagnosis, insufficient Compute capacity, stale/hash-drifted proof, or non-create what-if are Blocked",
+        "ARM validation and what-if contain only approved resources",
+        "normal storage FQDNs resolve privately from the Function path",
+        "RBAC propagation polling tolerates transient 403 and reaches bounded success",
+        "public clients cannot reach storage and Shared Key requests fail",
+        "Entra ZipDeploy succeeds while SCM and app basic publishing credentials remain disabled",
+        "deployed package SHA-256 matches the built package",
+        "startup, restart, cold start, host health, function discovery, and Always On"
+      ]
+    },
+    {
+      "id": "cross-protocol-and-cleanup",
+      "mutation": "temporary verifier and proof files",
+      "checks": [
+        "public Function endpoint requires function authorization and uses x-functions-key only",
+        "Function writes with FileREST OAuth through the private route",
+        "independent identity-authenticated SMB client reaches TCP 445 through the File private endpoint",
+        "FileREST, expected-content, and SMB SHA-256 values are equal",
+        "no storage key, SAS, cmdkey storage credential, or shared-key fallback is used",
+        "persistent verifier parameter and assignment are explicitly removed after proof under approved unlock/cleanup workflow",
+        "project CanNotDelete lock is explicitly unlocked and verified removed before destructive cleanup",
+        "SMB mapping, cached tickets, verifier RBAC/resources, proof downloads, deployment packages, and test files are removed after approval"
+      ]
+    }
+  ]
+}

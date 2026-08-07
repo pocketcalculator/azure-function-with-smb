@@ -1,0 +1,28 @@
+{
+  "universe_usage_history": [
+    {
+      "universe": "The Matrix",
+      "assignment_id": "azure-function-with-smb-init-20260805",
+      "used_at": "2026-08-05T18:55:27.332-04:00"
+    }
+  ],
+  "assignment_cast_snapshots": {
+    "azure-function-with-smb-init-20260805": {
+      "universe": "The Matrix",
+      "agents": {
+        "lead-architect": "Morpheus",
+        "dotnet-functions-engineer": "Neo",
+        "azure-infrastructure-engineer": "Trinity",
+        "validation-engineer": "Switch",
+        "security-engineer": "Apoc",
+        "platform-engineer": "Dozer",
+        "operations-docs-engineer": "Tank",
+        "scribe": "Scribe",
+        "ralph": "Ralph",
+        "rai": "Rai",
+        "fact-checker": "Fact Checker"
+      },
+      "created_at": "2026-08-05T18:55:27.332-04:00"
+    }
+  }
+}

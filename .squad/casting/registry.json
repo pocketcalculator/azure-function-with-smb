@@ -1,0 +1,81 @@
+{
+  "agents": {
+    "lead-architect": {
+      "persistent_name": "Morpheus",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "dotnet-functions-engineer": {
+      "persistent_name": "Neo",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "azure-infrastructure-engineer": {
+      "persistent_name": "Trinity",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "validation-engineer": {
+      "persistent_name": "Switch",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "security-engineer": {
+      "persistent_name": "Apoc",
+      "universe": "The Matrix",
+      "created_at": "2026-08-07T08:04:39.108-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "platform-engineer": {
+      "persistent_name": "Dozer",
+      "universe": "The Matrix",
+      "created_at": "2026-08-07T09:06:47.719-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "operations-docs-engineer": {
+      "persistent_name": "Tank",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "scribe": {
+      "persistent_name": "Scribe",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "ralph": {
+      "persistent_name": "Ralph",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "rai": {
+      "persistent_name": "Rai",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    },
+    "fact-checker": {
+      "persistent_name": "Fact Checker",
+      "universe": "The Matrix",
+      "created_at": "2026-08-05T18:55:27.332-04:00",
+      "legacy_named": false,
+      "status": "active"
+    }
+  }
+}

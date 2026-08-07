@@ -1,0 +1,53 @@
+# Squad: ignore runtime state (logs, inbox, sessions)
+# Note: .squad/casting/* is identity and MUST be committed to main, not ignored
+.squad/orchestration-log/
+.squad/log/
+.squad/decisions/inbox/
+.squad/sessions/
+.squad/.scratch/
+.squad/.cache/
+# Squad: SubSquad activation file (local to this machine)
+.squad-workstream
+
+# Local Functions configuration and secret-bearing environment files
+**/local.settings.json
+**/local.settings.*.json
+!**/local.settings.json.example
+.env
+.env.*
+!.env.example
+*.publishsettings
+*.pubxml.user
+*.pfx
+*.key
+
+# .NET and Azure Functions generated output
+**/bin/
+**/obj/
+**/publish/
+**/.azurefunctions/
+artifacts/
+*.zip
+/infra/main.json
+
+# Azurite local data
+.azurite/
+__blobstorage__/
+__queuestorage__/
+__tablestorage__/
+__azurite_db*
+
+# Editor and user-specific state
+.vs/
+*.suo
+*.user
+
+# Deployment, credential, and interoperability proof artifacts
+.transient/
+.proof/
+proof-downloads/
+deployment-output*.json
+what-if*.json
+function-key*
+storage-key*
+.azure/validation-proof.json

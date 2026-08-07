@@ -1,0 +1,1120 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "languageVersion": "2.0",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.46.1.21595",
+      "templateHash": "16059961215445749857"
+    },
+    "name": "West US 2 subscription deployment wrapper",
+    "description": "Creates the locked West US 2 resource group, deploys the 35-resource P0v4 Function graph, and applies the project deletion lock."
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "westus2",
+      "allowedValues": [
+        "westus2"
+      ],
+      "metadata": {
+        "description": "The locked Azure region for the West US 2 deployment."
+      }
+    },
+    "resourceGroupName": {
+      "type": "string",
+      "defaultValue": "rg-azfuncsmb-dev-westus2",
+      "metadata": {
+        "description": "The resource group created for the West US 2 deployment."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags to apply to the resource group and resources."
+      }
+    },
+    "smbVerifierPrincipalId": {
+      "type": "string",
+      "nullable": true,
+      "minLength": 36,
+      "maxLength": 36,
+      "metadata": {
+        "description": "Optional object ID of the independent SMB verifier managed identity."
+      }
+    }
+  },
+  "resources": {
+    "targetResourceGroup": {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('resourceGroupName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]"
+    },
+    "resourceGroupProtection": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "apply-resource-group-protection",
+      "resourceGroup": "[parameters('resourceGroupName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "lockName": {
+            "value": "lock-azfuncsmb-protect"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.46.1.21595",
+              "templateHash": "12964867458789281836"
+            },
+            "name": "Project resource-group deletion protection",
+            "description": "Applies the deterministic CanNotDelete lock before the nested application deployment to protect partial-failure resources while permitting create and update operations."
+          },
+          "parameters": {
+            "lockName": {
+              "type": "string",
+              "metadata": {
+                "description": "The predictable lock name used for explicit authorized cleanup."
+              }
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/locks",
+              "apiVersion": "2020-05-01",
+              "name": "[parameters('lockName')]",
+              "properties": {
+                "level": "CanNotDelete",
+                "notes": "Protects the project resource group. Remove this exact lock only after explicit unlock authorization and before separately authorized cleanup."
+              }
+            }
+          ],
+          "outputs": {
+            "lockName": {
+              "type": "string",
+              "metadata": {
+                "description": "The predictable name of the project resource-group deletion lock."
+              },
+              "value": "[parameters('lockName')]"
+            },
+            "lockId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the project resource-group deletion lock."
+              },
+              "value": "[resourceId('Microsoft.Authorization/locks', parameters('lockName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "targetResourceGroup"
+      ]
+    },
+    "westDeployment": {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "west-us-2-function-redesign",
+      "resourceGroup": "[parameters('resourceGroupName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('location')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "smbVerifierPrincipalId": {
+            "value": "[parameters('smbVerifierPrincipalId')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "languageVersion": "2.0",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.46.1.21595",
+              "templateHash": "11719325312737387321"
+            },
+            "name": "Windows PremiumV4 Function with private keyless storage",
+            "description": "Deploys the West US 2 Windows Dedicated P0v4 Function App with managed identity, VNet integration, and separate private keyless host and target storage.",
+            "targetResourceGroup": "rg-azfuncsmb-dev-westus2"
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "westus2",
+              "allowedValues": [
+                "westus2"
+              ],
+              "metadata": {
+                "description": "The locked Azure region for the West US 2 deployment."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags to apply to resources created by this template."
+              }
+            },
+            "functionAppName": {
+              "type": "string",
+              "defaultValue": "func-azfuncsmb-pcsz-wus2-260806",
+              "minLength": 2,
+              "maxLength": 60,
+              "metadata": {
+                "description": "The globally unique name of the Windows Function App."
+              }
+            },
+            "hostingPlanName": {
+              "type": "string",
+              "defaultValue": "func-azfuncsmb-pcsz-wus2-260806-plan",
+              "minLength": 1,
+              "maxLength": 40,
+              "metadata": {
+                "description": "The name of the Windows PremiumV4 P0v4 App Service plan."
+              }
+            },
+            "hostStorageAccountName": {
+              "type": "string",
+              "defaultValue": "stafsmbhostwus2260806",
+              "minLength": 3,
+              "maxLength": 24,
+              "metadata": {
+                "description": "The globally unique name of the new keyless Functions host storage account."
+              }
+            },
+            "targetStorageAccountName": {
+              "type": "string",
+              "defaultValue": "stafsmbdatawus2260806",
+              "minLength": 3,
+              "maxLength": 24,
+              "metadata": {
+                "description": "The globally unique name of the new West-local keyless target StorageV2 account."
+              }
+            },
+            "targetShareName": {
+              "type": "string",
+              "defaultValue": "poc-data",
+              "minLength": 3,
+              "maxLength": 63,
+              "metadata": {
+                "description": "The name of the newly created SMB-enabled Azure Files share."
+              }
+            },
+            "smbVerifierPrincipalId": {
+              "type": "string",
+              "nullable": true,
+              "minLength": 36,
+              "maxLength": 36,
+              "metadata": {
+                "description": "Optional object ID of the managed identity used by the independent SMB verifier. Supply a 36-character principal ID only after SMBOAuth is enabled on the target account."
+              }
+            },
+            "virtualNetworkName": {
+              "type": "string",
+              "defaultValue": "vnet-azfuncsmb-dev-westus2",
+              "metadata": {
+                "description": "The name of the dedicated virtual network."
+              }
+            },
+            "virtualNetworkAddressPrefix": {
+              "type": "string",
+              "defaultValue": "10.40.0.0/24",
+              "metadata": {
+                "description": "The VNet address space. Confirm non-overlap before deployment."
+              }
+            },
+            "integrationSubnetName": {
+              "type": "string",
+              "defaultValue": "snet-functions-integration",
+              "metadata": {
+                "description": "The name of the delegated App Service regional VNet integration subnet."
+              }
+            },
+            "integrationSubnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "10.40.0.0/26",
+              "metadata": {
+                "description": "The App Service regional VNet integration subnet prefix."
+              }
+            },
+            "privateEndpointSubnetName": {
+              "type": "string",
+              "defaultValue": "snet-private-endpoints",
+              "metadata": {
+                "description": "The name of the private endpoint subnet."
+              }
+            },
+            "privateEndpointSubnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "10.40.0.64/27",
+              "metadata": {
+                "description": "The private endpoint subnet prefix."
+              }
+            },
+            "verifierSubnetName": {
+              "type": "string",
+              "defaultValue": "snet-smb-verifier",
+              "metadata": {
+                "description": "The name of the reserved independent SMB verifier subnet."
+              }
+            },
+            "verifierSubnetAddressPrefix": {
+              "type": "string",
+              "defaultValue": "10.40.0.96/27",
+              "metadata": {
+                "description": "The reserved independent SMB verifier subnet prefix."
+              }
+            },
+            "logAnalyticsWorkspaceName": {
+              "type": "string",
+              "defaultValue": "log-azfuncsmb-dev-westus2",
+              "metadata": {
+                "description": "The Log Analytics workspace name."
+              }
+            },
+            "applicationInsightsName": {
+              "type": "string",
+              "defaultValue": "appi-azfuncsmb-dev-westus2",
+              "metadata": {
+                "description": "The Application Insights component name."
+              }
+            }
+          },
+          "variables": {
+            "storageDnsSuffix": "[environment().suffixes.storage]",
+            "targetShareUri": "[format('https://{0}.file.{1}/{2}', parameters('targetStorageAccountName'), variables('storageDnsSuffix'), parameters('targetShareName'))]",
+            "blobPrivateDnsZoneName": "[format('privatelink.blob.{0}', variables('storageDnsSuffix'))]",
+            "queuePrivateDnsZoneName": "[format('privatelink.queue.{0}', variables('storageDnsSuffix'))]",
+            "tablePrivateDnsZoneName": "[format('privatelink.table.{0}', variables('storageDnsSuffix'))]",
+            "filePrivateDnsZoneName": "[format('privatelink.file.{0}', variables('storageDnsSuffix'))]",
+            "storageBlobDataOwnerRoleId": "b7e6dc6d-f1e8-4753-8033-0f276bb0955b",
+            "storageTableDataContributorRoleId": "0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3",
+            "storageFileDataPrivilegedContributorRoleId": "69566ab7-960f-475b-8e7c-b3118f30c6bd",
+            "storageFileDataSmbMiAdminRoleId": "a235d3ee-5935-4cfb-8cc5-a3303ad5995e",
+            "monitoringMetricsPublisherRoleId": "3913510d-42f4-4e42-8a64-420c390055eb"
+          },
+          "resources": {
+            "targetStorageAccount": {
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('targetStorageAccountName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "StorageV2",
+              "sku": {
+                "name": "Standard_LRS"
+              },
+              "properties": {
+                "accessTier": "Hot",
+                "allowBlobPublicAccess": false,
+                "allowCrossTenantReplication": false,
+                "allowSharedKeyAccess": false,
+                "defaultToOAuthAuthentication": true,
+                "isHnsEnabled": false,
+                "minimumTlsVersion": "TLS1_2",
+                "networkAcls": {
+                  "bypass": "None",
+                  "defaultAction": "Deny",
+                  "ipRules": [],
+                  "virtualNetworkRules": []
+                },
+                "publicNetworkAccess": "Disabled",
+                "supportsHttpsTrafficOnly": true
+              }
+            },
+            "targetFileService": {
+              "type": "Microsoft.Storage/storageAccounts/fileServices",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}', parameters('targetStorageAccountName'), 'default')]",
+              "properties": {
+                "shareDeleteRetentionPolicy": {
+                  "days": 7,
+                  "enabled": true
+                }
+              },
+              "dependsOn": [
+                "targetStorageAccount"
+              ]
+            },
+            "targetShare": {
+              "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
+              "apiVersion": "2023-05-01",
+              "name": "[format('{0}/{1}/{2}', parameters('targetStorageAccountName'), 'default', parameters('targetShareName'))]",
+              "properties": {
+                "accessTier": "TransactionOptimized",
+                "shareQuota": 100
+              },
+              "dependsOn": [
+                "targetFileService"
+              ]
+            },
+            "virtualNetwork": {
+              "type": "Microsoft.Network/virtualNetworks",
+              "apiVersion": "2024-05-01",
+              "name": "[parameters('virtualNetworkName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "addressSpace": {
+                  "addressPrefixes": [
+                    "[parameters('virtualNetworkAddressPrefix')]"
+                  ]
+                },
+                "privateEndpointVNetPolicies": "Disabled"
+              }
+            },
+            "integrationSubnet": {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', parameters('virtualNetworkName'), parameters('integrationSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('integrationSubnetAddressPrefix')]",
+                "delegations": [
+                  {
+                    "name": "Microsoft.Web-serverFarms",
+                    "properties": {
+                      "serviceName": "Microsoft.Web/serverFarms"
+                    }
+                  }
+                ],
+                "privateEndpointNetworkPolicies": "Enabled",
+                "privateLinkServiceNetworkPolicies": "Enabled"
+              },
+              "dependsOn": [
+                "virtualNetwork"
+              ]
+            },
+            "privateEndpointSubnet": {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', parameters('virtualNetworkName'), parameters('privateEndpointSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('privateEndpointSubnetAddressPrefix')]",
+                "privateEndpointNetworkPolicies": "Disabled",
+                "privateLinkServiceNetworkPolicies": "Enabled"
+              },
+              "dependsOn": [
+                "verifierSubnet",
+                "virtualNetwork"
+              ]
+            },
+            "verifierSubnet": {
+              "type": "Microsoft.Network/virtualNetworks/subnets",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', parameters('virtualNetworkName'), parameters('verifierSubnetName'))]",
+              "properties": {
+                "addressPrefix": "[parameters('verifierSubnetAddressPrefix')]",
+                "privateEndpointNetworkPolicies": "Enabled",
+                "privateLinkServiceNetworkPolicies": "Enabled"
+              },
+              "dependsOn": [
+                "integrationSubnet",
+                "virtualNetwork"
+              ]
+            },
+            "blobPrivateDnsZone": {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "[variables('blobPrivateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            "queuePrivateDnsZone": {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "[variables('queuePrivateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            "tablePrivateDnsZone": {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "[variables('tablePrivateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            "filePrivateDnsZone": {
+              "type": "Microsoft.Network/privateDnsZones",
+              "apiVersion": "2024-06-01",
+              "name": "[variables('filePrivateDnsZoneName')]",
+              "location": "global",
+              "tags": "[parameters('tags')]"
+            },
+            "blobPrivateDnsLink": {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', variables('blobPrivateDnsZoneName'), format('{0}-link', parameters('virtualNetworkName')))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "resolutionPolicy": "Default",
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworkName'))]"
+                }
+              },
+              "dependsOn": [
+                "blobPrivateDnsZone",
+                "virtualNetwork"
+              ]
+            },
+            "queuePrivateDnsLink": {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', variables('queuePrivateDnsZoneName'), format('{0}-link', parameters('virtualNetworkName')))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "resolutionPolicy": "Default",
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworkName'))]"
+                }
+              },
+              "dependsOn": [
+                "queuePrivateDnsZone",
+                "virtualNetwork"
+              ]
+            },
+            "tablePrivateDnsLink": {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', variables('tablePrivateDnsZoneName'), format('{0}-link', parameters('virtualNetworkName')))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "resolutionPolicy": "Default",
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworkName'))]"
+                }
+              },
+              "dependsOn": [
+                "tablePrivateDnsZone",
+                "virtualNetwork"
+              ]
+            },
+            "filePrivateDnsLink": {
+              "type": "Microsoft.Network/privateDnsZones/virtualNetworkLinks",
+              "apiVersion": "2024-06-01",
+              "name": "[format('{0}/{1}', variables('filePrivateDnsZoneName'), format('{0}-link', parameters('virtualNetworkName')))]",
+              "location": "global",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "registrationEnabled": false,
+                "resolutionPolicy": "Default",
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworkName'))]"
+                }
+              },
+              "dependsOn": [
+                "filePrivateDnsZone",
+                "virtualNetwork"
+              ]
+            },
+            "hostStorageAccount": {
+              "type": "Microsoft.Storage/storageAccounts",
+              "apiVersion": "2023-05-01",
+              "name": "[parameters('hostStorageAccountName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "StorageV2",
+              "sku": {
+                "name": "Standard_LRS"
+              },
+              "properties": {
+                "accessTier": "Hot",
+                "allowBlobPublicAccess": false,
+                "allowCrossTenantReplication": false,
+                "allowSharedKeyAccess": false,
+                "defaultToOAuthAuthentication": true,
+                "isHnsEnabled": false,
+                "minimumTlsVersion": "TLS1_2",
+                "networkAcls": {
+                  "bypass": "None",
+                  "defaultAction": "Deny",
+                  "ipRules": [],
+                  "virtualNetworkRules": []
+                },
+                "publicNetworkAccess": "Disabled",
+                "supportsHttpsTrafficOnly": true
+              }
+            },
+            "hostBlobPrivateEndpoint": {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('pe-{0}-blob', parameters('hostStorageAccountName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "host-blob",
+                    "properties": {
+                      "groupIds": [
+                        "blob"
+                      ],
+                      "privateLinkServiceId": "[resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName'))]",
+                      "privateLinkServiceConnectionState": {
+                        "status": "Approved",
+                        "description": "Approved by the infrastructure deployment.",
+                        "actionsRequired": "None"
+                      }
+                    }
+                  }
+                ],
+                "subnet": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworkName'), parameters('privateEndpointSubnetName'))]"
+                }
+              },
+              "dependsOn": [
+                "hostStorageAccount",
+                "privateEndpointSubnet"
+              ]
+            },
+            "hostQueuePrivateEndpoint": {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('pe-{0}-queue', parameters('hostStorageAccountName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "host-queue",
+                    "properties": {
+                      "groupIds": [
+                        "queue"
+                      ],
+                      "privateLinkServiceId": "[resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName'))]",
+                      "privateLinkServiceConnectionState": {
+                        "status": "Approved",
+                        "description": "Approved by the infrastructure deployment.",
+                        "actionsRequired": "None"
+                      }
+                    }
+                  }
+                ],
+                "subnet": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworkName'), parameters('privateEndpointSubnetName'))]"
+                }
+              },
+              "dependsOn": [
+                "hostStorageAccount",
+                "privateEndpointSubnet"
+              ]
+            },
+            "hostTablePrivateEndpoint": {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('pe-{0}-table', parameters('hostStorageAccountName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "host-table",
+                    "properties": {
+                      "groupIds": [
+                        "table"
+                      ],
+                      "privateLinkServiceId": "[resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName'))]",
+                      "privateLinkServiceConnectionState": {
+                        "status": "Approved",
+                        "description": "Approved by the infrastructure deployment.",
+                        "actionsRequired": "None"
+                      }
+                    }
+                  }
+                ],
+                "subnet": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworkName'), parameters('privateEndpointSubnetName'))]"
+                }
+              },
+              "dependsOn": [
+                "hostStorageAccount",
+                "privateEndpointSubnet"
+              ]
+            },
+            "targetFilePrivateEndpoint": {
+              "type": "Microsoft.Network/privateEndpoints",
+              "apiVersion": "2024-05-01",
+              "name": "[format('pe-{0}-file', parameters('targetStorageAccountName'))]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "privateLinkServiceConnections": [
+                  {
+                    "name": "target-file",
+                    "properties": {
+                      "groupIds": [
+                        "file"
+                      ],
+                      "privateLinkServiceId": "[resourceId('Microsoft.Storage/storageAccounts', parameters('targetStorageAccountName'))]",
+                      "privateLinkServiceConnectionState": {
+                        "status": "Approved",
+                        "description": "Approved by the infrastructure deployment.",
+                        "actionsRequired": "None"
+                      }
+                    }
+                  }
+                ],
+                "subnet": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworkName'), parameters('privateEndpointSubnetName'))]"
+                }
+              },
+              "dependsOn": [
+                "privateEndpointSubnet",
+                "targetStorageAccount"
+              ]
+            },
+            "hostBlobPrivateDnsZoneGroup": {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('pe-{0}-blob', parameters('hostStorageAccountName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "blob",
+                    "properties": {
+                      "privateDnsZoneId": "[resourceId('Microsoft.Network/privateDnsZones', variables('blobPrivateDnsZoneName'))]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "blobPrivateDnsLink",
+                "blobPrivateDnsZone",
+                "hostBlobPrivateEndpoint"
+              ]
+            },
+            "hostQueuePrivateDnsZoneGroup": {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('pe-{0}-queue', parameters('hostStorageAccountName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "queue",
+                    "properties": {
+                      "privateDnsZoneId": "[resourceId('Microsoft.Network/privateDnsZones', variables('queuePrivateDnsZoneName'))]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "hostQueuePrivateEndpoint",
+                "queuePrivateDnsLink",
+                "queuePrivateDnsZone"
+              ]
+            },
+            "hostTablePrivateDnsZoneGroup": {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('pe-{0}-table', parameters('hostStorageAccountName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "table",
+                    "properties": {
+                      "privateDnsZoneId": "[resourceId('Microsoft.Network/privateDnsZones', variables('tablePrivateDnsZoneName'))]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "hostTablePrivateEndpoint",
+                "tablePrivateDnsLink",
+                "tablePrivateDnsZone"
+              ]
+            },
+            "targetFilePrivateDnsZoneGroup": {
+              "type": "Microsoft.Network/privateEndpoints/privateDnsZoneGroups",
+              "apiVersion": "2024-05-01",
+              "name": "[format('{0}/{1}', format('pe-{0}-file', parameters('targetStorageAccountName')), 'default')]",
+              "properties": {
+                "privateDnsZoneConfigs": [
+                  {
+                    "name": "file",
+                    "properties": {
+                      "privateDnsZoneId": "[resourceId('Microsoft.Network/privateDnsZones', variables('filePrivateDnsZoneName'))]"
+                    }
+                  }
+                ]
+              },
+              "dependsOn": [
+                "filePrivateDnsLink",
+                "filePrivateDnsZone",
+                "targetFilePrivateEndpoint"
+              ]
+            },
+            "logAnalyticsWorkspace": {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[parameters('logAnalyticsWorkspaceName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "properties": {
+                "features": {
+                  "enableLogAccessUsingOnlyResourcePermissions": true
+                },
+                "publicNetworkAccessForIngestion": "Enabled",
+                "publicNetworkAccessForQuery": "Enabled",
+                "retentionInDays": 30,
+                "sku": {
+                  "name": "PerGB2018"
+                }
+              }
+            },
+            "applicationInsights": {
+              "type": "Microsoft.Insights/components",
+              "apiVersion": "2020-02-02",
+              "name": "[parameters('applicationInsightsName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "web",
+              "properties": {
+                "Application_Type": "web",
+                "DisableLocalAuth": true,
+                "IngestionMode": "LogAnalytics",
+                "RetentionInDays": 30,
+                "WorkspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('logAnalyticsWorkspaceName'))]",
+                "publicNetworkAccessForIngestion": "Enabled",
+                "publicNetworkAccessForQuery": "Enabled"
+              },
+              "dependsOn": [
+                "logAnalyticsWorkspace"
+              ]
+            },
+            "hostingPlan": {
+              "type": "Microsoft.Web/serverfarms",
+              "apiVersion": "2024-04-01",
+              "name": "[parameters('hostingPlanName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "app",
+              "sku": {
+                "name": "P0v4",
+                "tier": "PremiumV4",
+                "capacity": 1
+              },
+              "properties": {
+                "reserved": false
+              }
+            },
+            "functionApp": {
+              "type": "Microsoft.Web/sites",
+              "apiVersion": "2024-04-01",
+              "name": "[parameters('functionAppName')]",
+              "location": "[parameters('location')]",
+              "tags": "[parameters('tags')]",
+              "kind": "functionapp",
+              "identity": {
+                "type": "SystemAssigned"
+              },
+              "properties": {
+                "clientCertEnabled": false,
+                "httpsOnly": true,
+                "publicNetworkAccess": "Enabled",
+                "serverFarmId": "[resourceId('Microsoft.Web/serverfarms', parameters('hostingPlanName'))]",
+                "siteConfig": {
+                  "alwaysOn": true,
+                  "ftpsState": "Disabled",
+                  "http20Enabled": true,
+                  "minTlsVersion": "1.2",
+                  "netFrameworkVersion": "v8.0",
+                  "scmMinTlsVersion": "1.2",
+                  "use32BitWorkerProcess": false
+                },
+                "virtualNetworkSubnetId": "[resourceId('Microsoft.Network/virtualNetworks/subnets', parameters('virtualNetworkName'), parameters('integrationSubnetName'))]",
+                "vnetRouteAllEnabled": true
+              },
+              "dependsOn": [
+                "hostBlobPrivateEndpoint",
+                "hostingPlan",
+                "hostQueuePrivateEndpoint",
+                "hostTablePrivateEndpoint",
+                "integrationSubnet",
+                "targetFilePrivateEndpoint"
+              ]
+            },
+            "disableFtpBasicPublishingCredentials": {
+              "type": "Microsoft.Web/sites/basicPublishingCredentialsPolicies",
+              "apiVersion": "2024-04-01",
+              "name": "[format('{0}/{1}', parameters('functionAppName'), 'ftp')]",
+              "properties": {
+                "allow": false
+              },
+              "dependsOn": [
+                "functionApp"
+              ]
+            },
+            "disableScmBasicPublishingCredentials": {
+              "type": "Microsoft.Web/sites/basicPublishingCredentialsPolicies",
+              "apiVersion": "2024-04-01",
+              "name": "[format('{0}/{1}', parameters('functionAppName'), 'scm')]",
+              "properties": {
+                "allow": false
+              },
+              "dependsOn": [
+                "functionApp"
+              ]
+            },
+            "hostBlobDataOwnerRoleAssignment": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName')), resourceId('Microsoft.Web/sites', parameters('functionAppName')), variables('storageBlobDataOwnerRoleId'))]",
+              "properties": {
+                "principalId": "[reference('functionApp', '2024-04-01', 'full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageBlobDataOwnerRoleId'))]"
+              },
+              "dependsOn": [
+                "functionApp",
+                "hostStorageAccount"
+              ]
+            },
+            "hostTableDataContributorRoleAssignment": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('hostStorageAccountName')), resourceId('Microsoft.Web/sites', parameters('functionAppName')), variables('storageTableDataContributorRoleId'))]",
+              "properties": {
+                "principalId": "[reference('functionApp', '2024-04-01', 'full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageTableDataContributorRoleId'))]"
+              },
+              "dependsOn": [
+                "functionApp",
+                "hostStorageAccount"
+              ]
+            },
+            "monitoringMetricsPublisherRoleAssignment": {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Insights/components', parameters('applicationInsightsName'))]",
+              "name": "[guid(resourceId('Microsoft.Insights/components', parameters('applicationInsightsName')), resourceId('Microsoft.Web/sites', parameters('functionAppName')), variables('monitoringMetricsPublisherRoleId'))]",
+              "properties": {
+                "principalId": "[reference('functionApp', '2024-04-01', 'full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('monitoringMetricsPublisherRoleId'))]"
+              },
+              "dependsOn": [
+                "applicationInsights",
+                "functionApp"
+              ]
+            },
+            "targetShareDataRoleAssignment": {
+              "type": "Microsoft.Storage/storageAccounts/fileServices/fileshares/providers/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[format('{0}/default/{1}/Microsoft.Authorization/{2}', parameters('targetStorageAccountName'), parameters('targetShareName'), guid(resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', parameters('targetStorageAccountName'), 'default', parameters('targetShareName')), resourceId('Microsoft.Web/sites', parameters('functionAppName')), variables('storageFileDataPrivilegedContributorRoleId')))]",
+              "properties": {
+                "principalId": "[reference('functionApp', '2024-04-01', 'full').identity.principalId]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageFileDataPrivilegedContributorRoleId'))]"
+              },
+              "dependsOn": [
+                "functionApp",
+                "targetShare"
+              ]
+            },
+            "smbVerifierShareDataRoleAssignment": {
+              "condition": "[not(equals(parameters('smbVerifierPrincipalId'), null()))]",
+              "type": "Microsoft.Storage/storageAccounts/fileServices/fileshares/providers/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "name": "[format('{0}/default/{1}/Microsoft.Authorization/{2}', parameters('targetStorageAccountName'), parameters('targetShareName'), guid(resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', parameters('targetStorageAccountName'), 'default', parameters('targetShareName')), parameters('smbVerifierPrincipalId'), variables('storageFileDataSmbMiAdminRoleId')))]",
+              "properties": {
+                "principalId": "[parameters('smbVerifierPrincipalId')]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('storageFileDataSmbMiAdminRoleId'))]"
+              },
+              "dependsOn": [
+                "targetShare"
+              ]
+            },
+            "functionAppSettings": {
+              "type": "Microsoft.Web/sites/config",
+              "apiVersion": "2024-04-01",
+              "name": "[format('{0}/{1}', parameters('functionAppName'), 'appsettings')]",
+              "properties": {
+                "APPLICATIONINSIGHTS_AUTHENTICATION_STRING": "Authorization=AAD",
+                "APPLICATIONINSIGHTS_CONNECTION_STRING": "[reference('applicationInsights').ConnectionString]",
+                "AzureWebJobsStorage__blobServiceUri": "[format('https://{0}.blob.{1}', parameters('hostStorageAccountName'), variables('storageDnsSuffix'))]",
+                "AzureWebJobsStorage__credential": "managedidentity",
+                "AzureWebJobsStorage__queueServiceUri": "[format('https://{0}.queue.{1}', parameters('hostStorageAccountName'), variables('storageDnsSuffix'))]",
+                "AzureWebJobsStorage__tableServiceUri": "[format('https://{0}.table.{1}', parameters('hostStorageAccountName'), variables('storageDnsSuffix'))]",
+                "FUNCTIONS_EXTENSION_VERSION": "~4",
+                "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+                "TargetFilesShareUri": "[variables('targetShareUri')]",
+                "WEBSITE_RUN_FROM_PACKAGE": "1",
+                "WEBSITE_USE_PLACEHOLDER_DOTNETISOLATED": "1"
+              },
+              "dependsOn": [
+                "applicationInsights",
+                "disableFtpBasicPublishingCredentials",
+                "disableScmBasicPublishingCredentials",
+                "functionApp",
+                "hostBlobDataOwnerRoleAssignment",
+                "hostBlobPrivateDnsZoneGroup",
+                "hostQueuePrivateDnsZoneGroup",
+                "hostTableDataContributorRoleAssignment",
+                "hostTablePrivateDnsZoneGroup",
+                "monitoringMetricsPublisherRoleAssignment",
+                "targetFilePrivateDnsZoneGroup",
+                "targetShareDataRoleAssignment"
+              ]
+            }
+          },
+          "outputs": {
+            "functionAppName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the Windows Function App."
+              },
+              "value": "[parameters('functionAppName')]"
+            },
+            "functionAppHostName": {
+              "type": "string",
+              "metadata": {
+                "description": "The default public hostname of the Windows Function App."
+              },
+              "value": "[reference('functionApp').defaultHostName]"
+            },
+            "functionAppScmHostName": {
+              "type": "string",
+              "metadata": {
+                "description": "The public SCM hostname used for Microsoft Entra-authenticated ZipDeploy."
+              },
+              "value": "[format('{0}.scm.azurewebsites.net', parameters('functionAppName'))]"
+            },
+            "hostStorageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the new keyless Functions host storage account."
+              },
+              "value": "[parameters('hostStorageAccountName')]"
+            },
+            "targetStorageAccountName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the new West-local keyless target storage account."
+              },
+              "value": "[parameters('targetStorageAccountName')]"
+            },
+            "targetStorageAccountId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the new West-local keyless target storage account."
+              },
+              "value": "[resourceId('Microsoft.Storage/storageAccounts', parameters('targetStorageAccountName'))]"
+            },
+            "targetShareName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the newly created target Azure Files share."
+              },
+              "value": "[parameters('targetShareName')]"
+            },
+            "virtualNetworkName": {
+              "type": "string",
+              "metadata": {
+                "description": "The name of the dedicated virtual network."
+              },
+              "value": "[parameters('virtualNetworkName')]"
+            },
+            "virtualNetworkId": {
+              "type": "string",
+              "metadata": {
+                "description": "The resource ID of the dedicated virtual network."
+              },
+              "value": "[resourceId('Microsoft.Network/virtualNetworks', parameters('virtualNetworkName'))]"
+            },
+            "functionPrincipalId": {
+              "type": "string",
+              "metadata": {
+                "description": "The system-assigned identity principal ID for propagation and validation checks."
+              },
+              "value": "[reference('functionApp', '2024-04-01', 'full').identity.principalId]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "resourceGroupProtection",
+        "targetResourceGroup"
+      ]
+    }
+  },
+  "outputs": {
+    "resourceGroupId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the West US 2 resource group."
+      },
+      "value": "[subscriptionResourceId('Microsoft.Resources/resourceGroups', parameters('resourceGroupName'))]"
+    },
+    "resourceGroupLockName": {
+      "type": "string",
+      "metadata": {
+        "description": "The predictable name of the project resource-group deletion lock."
+      },
+      "value": "[reference('resourceGroupProtection').outputs.lockName.value]"
+    },
+    "resourceGroupLockId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the project resource-group deletion lock."
+      },
+      "value": "[reference('resourceGroupProtection').outputs.lockId.value]"
+    },
+    "functionAppName": {
+      "type": "string",
+      "metadata": {
+        "description": "The name of the deployed Windows Function App."
+      },
+      "value": "[reference('westDeployment').outputs.functionAppName.value]"
+    },
+    "targetStorageAccountId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the protected target storage account."
+      },
+      "value": "[reference('westDeployment').outputs.targetStorageAccountId.value]"
+    },
+    "virtualNetworkId": {
+      "type": "string",
+      "metadata": {
+        "description": "The resource ID of the protected virtual network."
+      },
+      "value": "[reference('westDeployment').outputs.virtualNetworkId.value]"
+    },
+    "functionPrincipalId": {
+      "type": "string",
+      "metadata": {
+        "description": "The system-assigned Function identity principal ID."
+      },
+      "value": "[reference('westDeployment').outputs.functionPrincipalId.value]"
+    }
+  }
+}
