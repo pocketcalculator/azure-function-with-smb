@@ -1,7 +1,7 @@
 ---
 title: Windows Function and Azure Files proof of concept
 description: Deploy and validate a keyless Windows Function that writes to private Azure Files through FileREST
-ms.date: 2026-08-07
+ms.date: 2026-08-10
 ms.topic: tutorial
 ---
 
@@ -26,6 +26,54 @@ or local approval file. See
 [Architecture redesign](docs/architecture-redesign.md) for the original
 deployment history, assessed alternatives, security model, cost, rollback, and
 complete data flow.
+
+### Proof status
+
+| Flow | Protocol | Status |
+|------|----------|--------|
+| Client → Function (HTTP trigger) | HTTPS 443 · `x-functions-key` | ✅ Complete — HTTP 201 returned |
+| Function → Azure Files write (FileREST) | FileREST HTTPS 443 · managed identity bearer | ✅ Complete — file written to `poc-data` |
+| Independent verifier SMB read | SMB TCP 445 · managed-identity OAuth | ❌ Deferred — SMB OAuth not enabled; verifier identity and role not provisioned |
+| Independent verifier hash check | SHA-256 comparison | ❌ Deferred — depends on SMB read above |
+
+The SMB read and hash steps were intentionally deferred by user decision and are not currently authorized.
+
+### Architecture diagram
+
+```mermaid
+flowchart TB
+    subgraph CLIENT["Client"]
+        C["Public HTTPS<br/>POST /api/files · x-functions-key"]
+    end
+
+    subgraph COMPUTE["Compute · West US 2 · rg-azfuncsmb-dev-westus2"]
+        F["func-azfuncsmb-pcsz-wus2-260806<br/>Windows .NET 8 Isolated · P0v4 PremiumV4 cap 1<br/>System-assigned managed identity<br/>Public HTTPS + SCM ingress (POC trade-off)"]
+    end
+
+    subgraph NETWORK["VNet 10.40.0.0/24 · NSG on all subnets"]
+        INT["Integration subnet 10.40.0.0/26"]
+        PE["Private endpoint subnet 10.40.0.64/27"]
+        VS["SMB verifier subnet 10.40.0.96/27"]
+    end
+
+    subgraph DATA["Storage · Standard_LRS · Shared Key disabled · Public disabled · TLS 1.2"]
+        HOST["Host stafsmbhostwus2260806<br/>Private Blob / Queue / Table endpoints<br/>Identity-based AzureWebJobsStorage"]
+        TARGET["Target stafsmbdatawus2260806 / poc-data<br/>Private File endpoint<br/>RBAC: Storage File Data Privileged Contributor<br/>at share scope (FileREST bearer)"]
+    end
+
+    subgraph MON["Monitoring"]
+        AI["App Insights + Log Analytics<br/>appi-azfuncsmb-dev-westus2"]
+    end
+
+    C -- "HTTPS 443 · Function key auth — ✅ HTTP 201 proven" --> F
+    F --> INT
+    INT -- "FileREST HTTPS 443 · managed identity bearer — ✅ write proven" --> TARGET
+    INT -- "identity-based host storage" --> HOST
+    PE -. "private endpoints + four private DNS zones" .-> HOST
+    PE -. "private endpoints + four private DNS zones" .-> TARGET
+    F -- "telemetry" --> AI
+    VS -. "SMB TCP 445 — ❌ deferred: OAuth not enabled, verifier not provisioned" .-> TARGET
+```
 
 ```text
 Public HTTPS client
@@ -255,6 +303,14 @@ policies, VNet and three subnets, four private DNS zones and links, four private
 endpoints and zone groups, two storage accounts plus target file service/share,
 monitoring, and four Function role assignments. Supplying
 `smbVerifierPrincipalId` adds the conditional thirty-sixth resource.
+
+> [!NOTE]
+> The 35-resource count includes ARM symbols, sub-resources, and RBAC
+> assignments that the deployment tracks but that `az resource list` does not
+> surface. A top-level `az resource list --resource-group rg-azfuncsmb-dev-westus2`
+> will return fewer entries; that is expected and does not indicate missing
+> resources.
+
 The compiled subscription wrapper has three symbols: the target resource
 group, protection deployment module, and application deployment module. After
 the resource group is created, the protection module creates one inherited
@@ -460,6 +516,14 @@ failure are blocked.
 ## Validate the Azure deployment
 
 > [!CAUTION]
+> **This predeployment workflow has been consumed.** The partial-resume
+> validation was run and the deployment succeeded. Do not rerun
+> `Invoke-WestPartialResumeValidation.ps1` or any Azure Validate workflow
+> against `rg-azfuncsmb-dev-westus2` without fresh technical validation,
+> independently reviewed proof, and explicit authorization. The lock
+> `lock-azfuncsmb-protect` remains live and the resource group is protected.
+
+> [!CAUTION]
 > The original subscription template would update the parent VNet and remove
 > governance state. It is not a partial-resume deployment artifact. No retry is
 > authorized.
@@ -490,16 +554,22 @@ endpoint, DNS, plan, monitoring, or lock resource may be changed.
 
 ## Deploy and publish
 
-No deployment invocation is currently authorized or documented. The latest
-validation is blocked by governance attachment drift and `0/0` Microsoft.Web
-quota. A future orchestrator may consume only a fresh, independently reviewed
-partial-overlay proof after those blockers are resolved and Paul authorizes a
-new attempt. The repository must not use `infra/main.subscription.bicep` to
-resume this partial state.
+> [!IMPORTANT]
+> The partial-resume overlay deployment (`windows-files-p0v4-partial-resume-validation`)
+> succeeded at `2026-08-07T21:19:00.822483Z`. The Function App is **Running**.
+> HTTP trigger and FileREST proof are complete. The SMB read/hash proof remains
+> deferred. **No further deployment or retry is authorized** without fresh
+> technical validation, independently reviewed proof, and explicit authorization
+> from Paul Sczurek.
 
-The following runtime, SMB, proof, role-removal, and cleanup sections are
-post-deployment reference only. They are non-executable until technical
-preflight succeeds and the orchestrator confirms authorization.
+The package (SHA-256 `70B9BAEE2C4A3C03F27B36FB1931A5B322851762A7723A3644DE09A1118278FD`)
+was published via Entra-authenticated ZipDeploy with SCM basic credentials
+disabled. The repository must not use `infra/main.subscription.bicep` to
+resume this partial state without following the full partial-resume validation
+contract again.
+
+The following invoke, SMB, proof, role-removal, and cleanup sections are
+operational reference. They are non-executable again without re-authorization.
 
 > [!NOTE]
 > This is a disposable, data-free, single-operator POC. Canonical evidence and
@@ -514,6 +584,12 @@ publishing credentials are disabled and that the Function discovers
 `WriteFile` after restart.
 
 ## Invoke the deployed Function
+
+> [!NOTE]
+> Opening `https://func-azfuncsmb-pcsz-wus2-260806.azurewebsites.net/api/files`
+> in a browser sends an unauthenticated GET and returns the expected HTTP 404.
+> That is correct behavior, not a failure. Valid invocation requires an
+> authenticated `POST` with the `x-functions-key` header, as shown below.
 
 Retrieve the function-scoped key into memory and send it in a header:
 
